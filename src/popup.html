@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode to GitHub Sync</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="Logo" class="logo" />
+        <div>
+          <h1>LeetCode → GitHub</h1>
+          <p id="connectionSummary" class="subtitle">Not connected</p>
+        </div>
+      </div>
+      <span id="statusDot" class="dot disconnected" title="Configuration status"></span>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab" data-tab="stats">Stats</button>
+      <button class="tab" data-tab="activity">
+        Activity <span id="activityCount" class="pill">0</span>
+      </button>
+      <button class="tab active" data-tab="settings">Settings</button>
+    </nav>
+
+    <main>
+      <section id="tab-stats" class="panel">
+        <div id="dailyStatusCard" class="daily-card not-solved">
+          <div class="daily-left">
+            <span id="dailyStatusBadge" class="daily-badge">Not Solved Today</span>
+            <p id="dailyStatusSub" class="daily-sub">Solve 1 problem today to build your streak</p>
+          </div>
+          <div class="streak-box">
+            <span id="currentStreakVal" class="streak-num">0</span>
+            <span class="streak-label">Day Streak</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span id="totalSolvedVal" class="stat-num">0</span>
+            <span class="stat-label">Problems Solved</span>
+          </div>
+          <div class="stat-box">
+            <span id="longestStreakVal" class="stat-num">0</span>
+            <span class="stat-label">Best Streak</span>
+          </div>
+          <div class="stat-box">
+            <span id="totalSubsVal" class="stat-num">0</span>
+            <span class="stat-label">Accepted Runs</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Difficulty Breakdown</span>
+            <span id="diffSummaryText" class="muted-text">0 total</span>
+          </div>
+          <div class="diff-bar">
+            <div id="diffEasyBar" class="diff-seg easy"></div>
+            <div id="diffMedBar" class="diff-seg medium"></div>
+            <div id="diffHardBar" class="diff-seg hard"></div>
+          </div>
+          <div class="diff-legend">
+            <span><i class="dot-sm easy"></i>Easy <strong id="easyCountVal">0</strong></span>
+            <span><i class="dot-sm medium"></i>Medium <strong id="mediumCountVal">0</strong></span>
+            <span><i class="dot-sm hard"></i>Hard <strong id="hardCountVal">0</strong></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Questions Solved</span>
+            <div class="range-toggle" role="group" aria-label="Chart range">
+              <button id="range7Btn" type="button" class="range-btn active" data-days="7">7D</button>
+              <button id="range14Btn" type="button" class="range-btn" data-days="14">14D</button>
+            </div>
+          </div>
+          <div id="barChartContainer" class="chart-wrap"></div>
+        </div>
+      </section>
+
+      <section id="tab-activity" class="panel">
+        <div id="pendingContestSection" class="pending-section hidden">
+          <div class="activity-header">
+            <span class="pending-title">Contest Queue (Delayed Until Contest Ends)</span>
+            <button id="flushQueueBtn" type="button" class="link-btn">Check Now</button>
+          </div>
+          <div id="pendingContestList" class="activity-list"></div>
+        </div>
+
+        <div class="activity-header">
+          <span id="totalSyncedText">0 solutions synced</span>
+          <button id="clearActivityBtn" type="button" class="link-btn">Clear history</button>
+        </div>
+        <div id="activityList" class="activity-list"></div>
+      </section>
+
+      <section id="tab-settings" class="panel active">
+        <div class="info-note">
+          Your token, settings, and stats stay in local browser storage only. Contest submissions wait until the contest ends before uploading.
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="tokenInput">GitHub Personal Access Token</label>
+            <a
+              href="https://github.com/settings/tokens/new?scopes=repo&description=LeetCode%20to%20GitHub%20Sync"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hint-link"
+            >Create token ↗</a>
+          </div>
+          <div id="savedTokenHint" class="saved-token-hint hidden"></div>
+          <div class="input-row">
+            <input
+              id="tokenInput"
+              type="password"
+              placeholder="ghp_... or github_pat_..."
+              autocomplete="off"
+            />
+            <button id="toggleTokenBtn" type="button" class="btn-ghost" title="Show/Hide token">Show</button>
+          </div>
+          <button id="verifyTokenBtn" type="button" class="btn-secondary full-width">
+            Connect &amp; Load Repositories
+          </button>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="repoSelect">Target Repository</label>
+            <button id="toggleNewRepoBtn" type="button" class="link-btn">+ Create new repo</button>
+          </div>
+          <select id="repoSelect" class="hidden">
+            <option value="">Select a repository...</option>
+          </select>
+          <input
+            id="repoManualInput"
+            type="text"
+            placeholder="owner/repository (e.g. alice/leetcode-solutions)"
+          />
+        </div>
+
+        <div id="newRepoBox" class="card hidden">
+          <div class="card-title">Create New GitHub Repository</div>
+          <input id="newRepoNameInput" type="text" placeholder="leetcode-solutions" />
+          <label class="checkbox-row">
+            <input id="newRepoPrivateInput" type="checkbox" />
+            <span>Private repository</span>
+          </label>
+          <div class="btn-row">
+            <button id="createRepoBtn" type="button" class="btn-primary">Create</button>
+            <button id="cancelNewRepoBtn" type="button" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="branchInput">Branch</label>
+            <input id="branchInput" type="text" placeholder="main" value="main" />
+          </div>
+          <div class="field">
+            <label for="basePathInput">Base Folder (optional)</label>
+            <input id="basePathInput" type="text" placeholder="e.g. solutions" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="folderStyleSelect">Folder Organization</label>
+          <select id="folderStyleSelect">
+            <option value="problem-folder">Problem Folder (0001-two-sum/0001-two-sum.py)</option>
+            <option value="difficulty-folder">By Difficulty (Easy/0001-two-sum/0001-two-sum.py)</option>
+            <option value="flat">Flat (0001-two-sum.py)</option>
+          </select>
+        </div>
+
+        <div class="toggles">
+          <label class="checkbox-row">
+            <input id="onlyAcceptedInput" type="checkbox" checked />
+            <span>Only upload Accepted submissions</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="includeReadmeInput" type="checkbox" checked />
+            <span>Create README.md with problem description</span>
+          </label>
+          <label class="checkbox-row">
+            <input id="trackStatsInput" type="checkbox" checked />
+            <span>Track daily solve stats &amp; progress chart locally</span>
+          </label>
+        </div>
+
+        <button id="saveBtn" type="button" class="btn-primary full-width">Save Settings</button>
+        <div id="statusBanner" class="banner hidden"></div>
+
+        <div class="card privacy-card">
+          <div class="card-title">Privacy &amp; Data Controls</div>
+          <div class="btn-row">
+            <button id="deleteTokenBtn" type="button" class="btn-ghost">Remove Token</button>
+            <button id="requestDeleteAllBtn" type="button" class="btn-danger-outline">Delete All Local Data</button>
+          </div>
+          <div id="confirmDeleteBox" class="confirm-box hidden">
+            <span>Erase token, settings, stats, and queued uploads?</span>
+            <div class="btn-row">
+              <button id="confirmDeleteAllBtn" type="button" class="btn-danger">Confirm Erase</button>
+              <button id="cancelDeleteAllBtn" type="button" class="btn-ghost">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
